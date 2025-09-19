@@ -4,7 +4,7 @@ const dotenv = require("dotenv");
 
 // Load environment variables from .env file
 dotenv.config();
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -30,6 +30,59 @@ async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
     await client.connect();
+
+    //data base name and collection
+    const parcelCollection = client.db("parcelDB").collection("parcels");
+    //to send client side..
+    app.get("/parcels", async (req, res) => {
+      const result = await parcelCollection.find().toArray();
+      res.send(result);
+    });
+    // to save parcel data to db
+    app.post("/parcels", async (req, res) => {
+      try {
+        const newParcel = req.body;
+        // newParcel.createAdt = new Date();
+        const result = await parcelCollection.insertOne(newParcel);
+        res.send(result);
+      } catch (error) {
+        console.error("error inserting parcel:", error);
+        res.send({ message: "Failed to create parcel" });
+      }
+    });
+    // GET: All parcels OR parcels by user (created_by), sorted by latest
+    app.get("/parcels", async (req, res) => {
+      try {
+        const userEmail = req.query.email;
+        const query = userEmail ? { created_by: userEmail } : {};
+        const options = {
+          sort: { createAdt: -1 },
+        };
+        const result = await parcelCollection.find(query, options).toArray();
+        res.send(result);
+      } catch (error) {
+        console.error("error inserting parcel:", error);
+        res.send({ message: "Failed to create parcel" });
+      }
+    });
+
+    //delete
+
+    app.delete("/parcels/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        const result = await parcelCollection.deleteOne({
+          _id: new ObjectId(id),
+        });
+
+        res.send(result);
+      } catch (error) {
+        console.error("Error deleting parcel:", error);
+        res.status(500).send({ message: "Failed to delete parcel" });
+      }
+    });
+
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log(
