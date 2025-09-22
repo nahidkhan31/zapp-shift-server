@@ -29,7 +29,7 @@ const client = new MongoClient(uri, {
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
-    await client.connect();
+    // await client.connect();
 
     //data base name and collection
     const parcelCollection = client.db("parcelDB").collection("parcels");
@@ -61,8 +61,28 @@ async function run() {
         const result = await parcelCollection.find(query, options).toArray();
         res.send(result);
       } catch (error) {
-        console.error("error inserting parcel:", error);
-        res.send({ message: "Failed to create parcel" });
+        console.error("Error fetching parcels:", error);
+        res.send({ message: "Failed to get parcels" });
+      }
+    });
+
+    // GET: Get a specific parcel by ID
+    app.get("/parcels/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        const parcel = await parcelsCollection.findOne({
+          _id: new ObjectId(id),
+        });
+
+        if (!parcel) {
+          return res.status(404).send({ message: "Parcel not found" });
+        }
+
+        res.send(parcel);
+      } catch (error) {
+        console.error("Error fetching parcel:", error);
+        res.status(500).send({ message: "Failed to fetch parcel" });
       }
     });
 
